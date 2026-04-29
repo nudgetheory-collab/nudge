@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hemat Energi BBM — Dari Kebiasaan Kecil Sehari-hari</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:'Nunito',sans-serif;}
+
+/* ===== PLAYER ===== */
+#player{width:820px;height:461px;position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 60px rgba(0,200,80,0.25);}
+.scene{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity 0.7s ease;}
+.scene.active{opacity:1;pointer-events:all;}
+
+/* ===== CONTROLS ===== */
+#ctrl-wrap{width:820px;margin-top:12px;}
+#prog-outer{width:100%;height:6px;background:rgba(255,255,255,0.12);border-radius:3px;overflow:hidden;cursor:pointer;}
+#prog-inner{height:100%;background:linear-gradient(90deg,#22c55e,#86efac);width:0%;transition:width 0.1s linear;border-radius:3px;}
+#ctrl-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+#time-txt{color:rgba(255,255,255,0.5);font-size:12px;}
+#scene-dots{display:flex;gap:6px;}
+.dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.2);cursor:pointer;transition:all 0.3s;}
+.dot.active{background:#22c55e;transform:scale(1.3);}
+#scene-txt{color:rgba(255,255,255,0.4);font-size:12px;letter-spacing:1px;}
+
+/* ===== INTRO OVERLAY ===== */
+#intro{position:fixed;inset:0;background:#0a1a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity 0.8s;}
+#intro h1{font-family:'Fredoka One',sans-serif;color:#22c55e;font-size:26px;letter-spacing:2px;margin-bottom:6px;}
+#intro p{color:rgba(255,255,255,0.45);font-size:13px;margin-bottom:28px;}
+#play-btn{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-size:15px;font-weight:800;font-family:'Nunito',sans-serif;padding:14px 44px;border-radius:40px;border:none;cursor:pointer;letter-spacing:1px;box-shadow:0 0 30px rgba(34,197,94,0.4);transition:transform 0.2s;}
+#play-btn:hover{transform:scale(1.06);}
+
+/* ===== KEYFRAMES ===== */
+@keyframes fU{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fD{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scl{from{opacity:0;transform:scale(0.5)}to{opacity:1;transform:scale(1)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideR{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes growW{from{width:0}to{width:var(--tw)}}
+@keyframes growH{from{height:0}to{height:var(--th)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(470px) rotate(360deg);opacity:0}}
+@keyframes ringX{0%{width:0;height:0;opacity:0.6}100%{width:700px;height:700px;opacity:0}}
+@keyframes ticker{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
+
+.a{animation-fill-mode:both;animation-timing-function:ease-out;}
+
+/* ===== SCENE 0: INTRO / COVER ===== */
+#s0{background:linear-gradient(160deg,#052e16 0%,#064e3b 40%,#0f172a 100%);}
+.s0-leaf{position:absolute;font-size:20px;opacity:0.15;animation:bounce 3s ease-in-out infinite;}
+.s0-ring{position:absolute;border-radius:50%;border:1px solid rgba(34,197,94,0.2);left:50%;top:50%;transform:translate(-50%,-50%);}
+.s0-logo{width:80px;height:80px;border-radius:50%;border:3px solid #22c55e;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;}
+.s0-logo-t{font-family:'Fredoka One',sans-serif;color:#22c55e;font-size:14px;text-align:center;line-height:1.1;}
+.s0-h1{font-family:'Fredoka One',sans-serif;color:#fff;font-size:34px;text-align:center;line-height:1.2;opacity:0;margin-top:12px;}
+.s0-h1 span{color:#22c55e;}
+.s0-tag{font-size:11px;color:#86efac;letter-spacing:3px;text-transform:uppercase;text-align:center;opacity:0;margin-top:6px;}
+.s0-tagline{background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);border-radius:10px;padding:10px 22px;text-align:center;color:#bbf7d0;font-size:13px;margin-top:14px;opacity:0;line-height:1.6;}
+.s0-chips{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center;opacity:0;}
+.s0-chip{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 14px;font-size:11px;color:#e2e8f0;font-weight:600;}
+.s0-scenes{display:flex;gap:10px;margin-top:16px;opacity:0;}
+.s0-sc{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);border-radius:8px;padding:6px 10px;text-align:center;font-size:10px;color:#86efac;font-weight:700;}
+
+/* ===== SCENE 1: PERSIAPAN BERANGKAT ===== */
+#s1{background:linear-gradient(160deg,#ecfdf5 0%,#d1fae5 50%,#a7f3d0 100%);}
+.s1-topbar{width:100%;background:#065f46;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s1-badge{background:#f5c842;color:#065f46;font-size:10px;font-weight:800;padding:3px 12px;border-radius:20px;letter-spacing:1px;margin-top:10px;width:fit-content;opacity:0;}
+.s1-h1{font-family:'Fredoka One',sans-serif;font-size:26px;color:#064e3b;margin-top:6px;opacity:0;line-height:1.2;}
+.s1-sub{font-size:12px;color:#065f46;margin-top:4px;opacity:0;}
+.s1-nudge{background:#064e3b;border-radius:10px;padding:10px 16px;margin-top:12px;width:90%;opacity:0;}
+.s1-nudge-t{color:#f5c842;font-size:10px;font-weight:800;letter-spacing:1px;}
+.s1-nudge-b{color:#d1fae5;font-size:12px;margin-top:3px;line-height:1.5;}
+.s1-shots{display:flex;gap:8px;margin-top:14px;width:92%;opacity:0;}
+.s1-shot{flex:1;background:#fff;border-radius:8px;padding:8px;text-align:center;border:1px solid rgba(6,95,70,0.15);}
+.s1-shot-num{width:20px;height:20px;border-radius:50%;background:#22c55e;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;}
+.s1-shot-txt{font-size:9px;color:#065f46;line-height:1.4;}
+.s1-goal{background:#f0fdf4;border:2px solid #22c55e;border-radius:10px;padding:8px 14px;margin-top:12px;width:90%;text-align:center;font-size:11px;color:#065f46;font-weight:700;opacity:0;}
+.s1-emoji{font-size:32px;animation:bounce 2s ease-in-out infinite;}
+
+/* ===== SCENE 2: KECEPATAN STABIL ===== */
+#s2{background:linear-gradient(160deg,#fef9ec 0%,#fef3c7 50%,#fde68a 100%);}
+.s2-topbar{width:100%;background:#92400e;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s2-h1{font-family:'Fredoka One',sans-serif;font-size:26px;color:#451a03;margin-top:10px;text-align:center;opacity:0;line-height:1.2;}
+.s2-sub{font-size:12px;color:#92400e;text-align:center;margin-top:4px;opacity:0;}
+.s2-speedbox{display:flex;gap:14px;margin-top:14px;width:88%;opacity:0;}
+.s2-spd{flex:1;background:#fff;border-radius:10px;padding:10px 12px;border-left:4px solid #22c55e;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
+.s2-spd-icon{font-size:20px;}
+.s2-spd-t{font-size:13px;font-weight:700;color:#451a03;margin-top:3px;}
+.s2-spd-s{font-size:10px;color:#92400e;margin-top:2px;}
+.s2-nudge{background:#92400e;border-radius:10px;padding:10px 16px;margin-top:10px;width:88%;opacity:0;}
+.s2-nudge-t{color:#fde68a;font-size:10px;font-weight:800;letter-spacing:1px;}
+.s2-nudge-b{color:#fef9ec;font-size:12px;margin-top:3px;line-height:1.5;}
+.s2-nudge-b span{color:#fde68a;font-weight:800;}
+.s2-shots{display:flex;gap:6px;margin-top:12px;width:88%;opacity:0;}
+.s2-shot{flex:1;background:rgba(255,255,255,0.7);border-radius:8px;padding:6px;text-align:center;border:1px solid rgba(146,64,14,0.15);}
+.s2-shot-num{width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;}
+.s2-shot-txt{font-size:8px;color:#451a03;line-height:1.4;}
+.s2-closing{background:#451a03;color:#fde68a;font-size:12px;font-weight:700;text-align:center;padding:8px 16px;border-radius:8px;margin-top:10px;width:88%;opacity:0;}
+
+/* ===== SCENE 3: RUTE CERDAS ===== */
+#s3{background:linear-gradient(160deg,#eff6ff 0%,#dbeafe 50%,#bfdbfe 100%);}
+.s3-topbar{width:100%;background:#1e3a8a;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s3-h1{font-family:'Fredoka One',sans-serif;font-size:22px;color:#1e3a8a;margin-top:10px;text-align:center;opacity:0;line-height:1.2;}
+.s3-main{display:flex;gap:10px;margin-top:10px;width:90%;opacity:0;}
+.s3-box{flex:1;border-radius:10px;padding:10px 12px;}
+.s3-box-bad{background:#fee2e2;border:2px solid #ef4444;}
+.s3-box-good{background:#dcfce7;border:2px solid #22c55e;}
+.s3-box-title{font-size:11px;font-weight:800;margin-bottom:6px;}
+.s3-box-title.red{color:#b91c1c;}
+.s3-box-title.grn{color:#15803d;}
+.s3-stat{display:flex;align-items:center;gap:5px;margin-top:4px;}
+.s3-stat-icon{font-size:12px;}
+.s3-stat-txt{font-size:10px;color:#374151;}
+.s3-saving{background:#1e3a8a;border-radius:10px;padding:8px 14px;text-align:center;margin-top:8px;width:90%;opacity:0;}
+.s3-saving-v{font-family:'Fredoka One',sans-serif;font-size:28px;color:#f5c842;}
+.s3-saving-t{font-size:11px;color:#bfdbfe;}
+.s3-nudge{background:rgba(30,58,138,0.08);border:1px solid rgba(30,58,138,0.2);border-radius:10px;padding:8px 14px;margin-top:8px;width:90%;opacity:0;}
+.s3-nudge-t{color:#1e40af;font-size:10px;font-weight:800;letter-spacing:1px;}
+.s3-nudge-b{color:#1e3a8a;font-size:11px;margin-top:3px;line-height:1.5;}
+.s3-steps{display:flex;gap:6px;margin-top:8px;width:90%;opacity:0;}
+.s3-step{flex:1;background:#fff;border-radius:8px;padding:7px 6px;text-align:center;border:1px solid rgba(30,58,138,0.15);}
+.s3-step-num{width:20px;height:20px;border-radius:50%;background:#3b82f6;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;}
+.s3-step-txt{font-size:9px;color:#1e3a8a;line-height:1.4;}
+
+/* ===== SCENE 4: MATIKAN MESIN ===== */
+#s4{background:linear-gradient(160deg,#f0fdf4 0%,#dcfce7 50%,#bbf7d0 100%);}
+.s4-topbar{width:100%;background:#14532d;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s4-h1{font-family:'Fredoka One',sans-serif;font-size:24px;color:#14532d;margin-top:8px;text-align:center;opacity:0;line-height:1.2;}
+.s4-h1 span{color:#dc2626;}
+.s4-rule{background:#14532d;border-radius:10px;padding:10px 16px;margin-top:10px;width:90%;text-align:center;opacity:0;}
+.s4-rule-t{font-size:13px;font-weight:800;color:#fff;}
+.s4-rule-s{font-size:11px;color:#86efac;margin-top:3px;}
+.s4-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;width:90%;opacity:0;}
+.s4-card{background:#fff;border-radius:8px;padding:8px 10px;border-top:3px solid #22c55e;text-align:center;}
+.s4-card-icon{font-size:20px;}
+.s4-card-t{font-size:10px;font-weight:700;color:#14532d;margin-top:3px;}
+.s4-card-s{font-size:9px;color:#6b7280;margin-top:2px;line-height:1.4;}
+.s4-when{background:rgba(20,83,45,0.08);border:1px solid rgba(20,83,45,0.2);border-radius:10px;padding:8px 14px;margin-top:10px;width:90%;opacity:0;}
+.s4-when-t{font-size:10px;font-weight:800;color:#14532d;letter-spacing:1px;}
+.s4-when-items{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.s4-wi{background:#fff;border-radius:6px;padding:4px 8px;font-size:9px;color:#14532d;font-weight:600;border:1px solid rgba(20,83,45,0.2);}
+.s4-saving{background:#14532d;color:#f5c842;font-family:'Fredoka One',sans-serif;font-size:22px;text-align:center;padding:8px;border-radius:8px;margin-top:8px;width:90%;opacity:0;}
+.s4-saving span{color:#fff;font-size:13px;font-family:'Nunito',sans-serif;font-weight:700;}
+
+/* ===== SCENE 5: SATU PERJALANAN ===== */
+#s5{background:linear-gradient(160deg,#fdf4ff 0%,#fae8ff 50%,#f0abfc 100%);}
+.s5-topbar{width:100%;background:#6b21a8;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s5-h1{font-family:'Fredoka One',sans-serif;font-size:24px;color:#3b0764;margin-top:8px;text-align:center;opacity:0;line-height:1.2;}
+.s5-h1 span{color:#16a34a;}
+.s5-flow{display:flex;align-items:center;gap:6px;margin-top:10px;width:90%;opacity:0;}
+.s5-step{flex:1;background:#fff;border-radius:8px;padding:8px 6px;text-align:center;border:1px solid rgba(107,33,168,0.15);}
+.s5-step-num{width:22px;height:22px;border-radius:50%;background:#a855f7;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;}
+.s5-step-icon{font-size:18px;}
+.s5-step-txt{font-size:9px;color:#3b0764;line-height:1.4;margin-top:3px;}
+.s5-arrow{color:#a855f7;font-size:14px;font-weight:800;}
+.s5-result{background:#6b21a8;border-radius:10px;padding:10px 16px;text-align:center;margin-top:10px;width:90%;opacity:0;}
+.s5-res-v{font-family:'Fredoka One',sans-serif;font-size:30px;color:#f5c842;}
+.s5-res-t{font-size:12px;color:#e9d5ff;}
+.s5-nudge{background:rgba(107,33,168,0.08);border:1px solid rgba(107,33,168,0.25);border-radius:10px;padding:8px 14px;margin-top:10px;width:90%;opacity:0;}
+.s5-nudge-t{color:#7e22ce;font-size:10px;font-weight:800;letter-spacing:1px;}
+.s5-nudge-b{color:#3b0764;font-size:11px;margin-top:3px;line-height:1.5;}
+.s5-destinations{display:flex;gap:6px;margin-top:10px;width:90%;opacity:0;}
+.s5-dest{flex:1;background:#fff;border-radius:8px;padding:8px 10px;text-align:center;border:1px solid rgba(107,33,168,0.15);}
+.s5-dest-icon{font-size:20px;}
+.s5-dest-txt{font-size:10px;font-weight:600;color:#3b0764;margin-top:3px;}
+
+/* ===== SCENE 6: BAN TERAWAT ===== */
+#s6{background:linear-gradient(160deg,#fff7ed 0%,#ffedd5 50%,#fed7aa 100%);}
+.s6-topbar{width:100%;background:#7c2d12;padding:9px;text-align:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:2px;opacity:0;}
+.s6-h1{font-family:'Fredoka One',sans-serif;font-size:24px;color:#431407;margin-top:8px;text-align:center;opacity:0;line-height:1.2;}
+.s6-h1 span{color:#16a34a;}
+.s6-compare{display:flex;gap:10px;margin-top:12px;width:90%;opacity:0;}
+.s6-cbox{flex:1;border-radius:10px;padding:10px 12px;}
+.s6-bad{background:#fee2e2;border:2px solid #ef4444;}
+.s6-good{background:#dcfce7;border:2px solid #22c55e;}
+.s6-cbox-t{font-size:10px;font-weight:800;margin-bottom:5px;}
+.s6-cbox-t.red{color:#b91c1c;}
+.s6-cbox-t.grn{color:#15803d;}
+.s6-citem{display:flex;align-items:flex-start;gap:5px;margin-top:4px;}
+.s6-cbullet{color:#ef4444;font-weight:800;font-size:12px;line-height:1;margin-top:1px;}
+.s6-cbullet.grn{color:#16a34a;}
+.s6-ctext{font-size:9px;color:#374151;line-height:1.4;}
+.s6-steps{display:flex;gap:8px;margin-top:10px;width:90%;opacity:0;}
+.s6-step{flex:1;background:#fff;border-radius:8px;padding:8px 10px;border-left:3px solid #f97316;}
+.s6-step-num{font-family:'Fredoka One',sans-serif;font-size:16px;color:#f97316;}
+.s6-step-txt{font-size:9px;color:#431407;line-height:1.4;margin-top:2px;}
+.s6-closing{background:#7c2d12;color:#fed7aa;font-family:'Fredoka One',sans-serif;font-size:16px;text-align:center;padding:10px;border-radius:8px;margin-top:10px;width:90%;opacity:0;line-height:1.4;}
+.s6-closing span{color:#fde68a;}
+
+/* ===== SCENE 7: CLOSING ===== */
+#s7{background:#052e16;overflow:hidden;}
+.s7-ring{position:absolute;border-radius:50%;border:1px solid rgba(34,197,94,0.15);left:50%;top:50%;transform:translate(-50%,-50%);}
+.s7-icon{font-size:56px;opacity:0;}
+.s7-h1{font-family:'Fredoka One',sans-serif;font-size:28px;color:#fff;text-align:center;margin-top:10px;opacity:0;line-height:1.25;}
+.s7-h1 span{color:#22c55e;}
+.s7-sub{font-size:12px;color:#86efac;text-align:center;margin-top:6px;opacity:0;line-height:1.6;max-width:440px;}
+.s7-recap{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center;opacity:0;}
+.s7-chip{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);border-radius:20px;padding:4px 12px;font-size:10px;color:#86efac;font-weight:700;}
+.s7-cta{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-family:'Fredoka One',sans-serif;font-size:18px;padding:14px 40px;border-radius:40px;margin-top:16px;opacity:0;letter-spacing:1px;}
+.s7-tags{display:flex;gap:6px;margin-top:12px;justify-content:center;opacity:0;}
+.s7-tag{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:4px 12px;font-size:10px;color:#d1fae5;font-weight:600;}
+.s7-footer{position:absolute;bottom:14px;text-align:center;left:0;right:0;opacity:0;}
+.s7-ftxt{font-size:10px;color:rgba(134,239,172,0.35);letter-spacing:2px;}
+.s7-confetti{position:absolute;pointer-events:none;}
+
+/* ===== TICKER ===== */
+.ticker-wrap{overflow:hidden;background:#14532d;padding:5px 0;position:absolute;bottom:0;left:0;right:0;}
+.ticker{white-space:nowrap;display:inline-block;animation:ticker 18s linear infinite;}
+.ticker span{color:#86efac;font-size:11px;font-weight:700;letter-spacing:1px;margin:0 30px;}
+
+/* shared layout helpers */
+.col{display:flex;flex-direction:column;align-items:center;}
+.row{display:flex;align-items:center;}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <h1>🌿 HEMAT ENERGI BBM</h1>
+  <p>Dari Kebiasaan Kecil Sehari-hari · 7 Scene</p>
+  <button id="play-btn" onclick="startVideo()">▶ PUTAR VIDEO</button>
+</div>
+
+<div id="player">
+
+  <!-- SCENE 0: COVER -->
+  <div class="scene active col" id="s0" style="padding:20px;">
+    <div class="s0-ring" id="r0a"></div><div class="s0-ring" id="r0b"></div>
+    <div class="s0-leaf" style="top:30px;left:40px">🌿</div>
+    <div class="s0-leaf" style="bottom:60px;right:50px;animation-delay:1s">🍃</div>
+    <div class="s0-leaf" style="top:80px;right:70px;animation-delay:0.5s">🌱</div>
+    <div class="s0-logo col" id="s0logo"><div class="s0-logo-t">IPB<br>UNIV</div></div>
+    <div class="s0-h1" id="s0h1">HEMAT ENERGI <span>BBM</span><br>DARI KEBIASAAN KECIL</div>
+    <div class="s0-tag" id="s0tag">SEHARI — HARI</div>
+    <div class="s0-tagline" id="s0tag2">Hemat BBM, hemat uang, udara lebih bersih,<br>hidup lebih baik untuk keluarga. 🌱</div>
+    <div class="s0-chips" id="s0chips">
+      <div class="s0-chip">Nyetir Bijak</div>
+      <div class="s0-chip">Kendaraan Terawat</div>
+      <div class="s0-chip">Peduli Lingkungan</div>
+    </div>
+    <div class="s0-scenes" id="s0scenes">
+      <div class="s0-sc">1<br>Persiapan</div>
+      <div class="s0-sc">2<br>Kecepatan</div>
+      <div class="s0-sc">3<br>Rute</div>
+      <div class="s0-sc">4<br>Mesin</div>
+      <div class="s0-sc">5<br>Perjalanan</div>
+      <div class="s0-sc">6<br>Ban</div>
+      <div class="s0-sc">7<br>Penutup</div>
+    </div>
+    <div class="ticker-wrap"><div class="ticker"><span>🌱 HEMAT BBM, KITA BISA!</span><span>🚗 NYETIR BIJAK</span><span>🔧 KENDARAAN TERAWAT</span><span>🌿 PEDULI LINGKUNGAN</span><span>💚 KEBIASAAN KECIL, DAMPAK BESAR</span></div></div>
+  </div>
+
+  <!-- SCENE 1: PERSIAPAN BERANGKAT -->
+  <div class="scene col" id="s1" style="padding:0;">
+    <div class="s1-topbar" id="s1top">SCENE 1 · PERSIAPAN BERANGKAT</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s1-badge a" id="s1badge">MISI HARI INI: BELANJA HEMAT, BBM HEMAT!</div>
+      <div class="s1-h1 a" id="s1h1">Persiapan Berangkat 🗺️</div>
+      <div class="s1-sub a" id="s1sub">Rencanakan perjalanan, hemat BBM sejak awal.</div>
+      <div class="s1-nudge a" id="s1nudge">
+        <div class="s1-nudge-t">💡 NUDGING MESSAGE</div>
+        <div class="s1-nudge-b">Rencanakan rute terbaik sebelum berangkat agar perjalanan lebih efisien dan hemat bahan bakar.</div>
+      </div>
+      <div class="s1-shots a" id="s1shots">
+        <div class="s1-shot"><div class="s1-shot-num">1</div><div class="s1-shot-txt">Pagi cerah, keluarga bersiap berangkat</div></div>
+        <div class="s1-shot"><div class="s1-shot-num">2</div><div class="s1-shot-txt">Ayah cek rute di ponsel</div></div>
+        <div class="s1-shot"><div class="s1-shot-num">3</div><div class="s1-shot-txt">Anak bersemangat ikut</div></div>
+        <div class="s1-shot"><div class="s1-shot-num">4</div><div class="s1-shot-txt">Ibu tunjukkan daftar belanja</div></div>
+        <div class="s1-shot"><div class="s1-shot-num">5</div><div class="s1-shot-txt">Ayah: "Pilih rute hemat BBM!"</div></div>
+      </div>
+      <div class="s1-goal a" id="s1goal">🎯 Perencanaan yang baik = Langkah pertama menuju perjalanan hemat!</div>
+    </div>
+  </div>
+
+  <!-- SCENE 2: KECEPATAN STABIL -->
+  <div class="scene col" id="s2" style="padding:0;">
+    <div class="s2-topbar" id="s2top">SCENE 2 · BERKENDARA DENGAN KECEPATAN STABIL</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s2-h1 a" id="s2h1">Nyetir Halus,<br>BBM Lebih Irit 🚗💨</div>
+      <div class="s2-sub a" id="s2sub">Kecepatan stabil bikin perjalanan lebih hemat!</div>
+      <div class="s2-speedbox a" id="s2spd">
+        <div class="s2-spd"><div class="s2-spd-icon">🏎️</div><div class="s2-spd-t">Akselerasi Lembut</div><div class="s2-spd-s">Hindari gas mendadak</div></div>
+        <div class="s2-spd"><div class="s2-spd-icon">⚡</div><div class="s2-spd-t">40–60 km/jam</div><div class="s2-spd-s">Zona ideal hemat BBM</div></div>
+        <div class="s2-spd"><div class="s2-spd-icon">🛑</div><div class="s2-spd-t">Hindari Rem Mendadak</div><div class="s2-spd-s">Jaga jarak aman</div></div>
+      </div>
+      <div class="s2-nudge a" id="s2nudge">
+        <div class="s2-nudge-t">💡 NUDGING MESSAGE</div>
+        <div class="s2-nudge-b">Menjaga kecepatan tetap stabil dapat menghemat hingga <span>10–20% BBM!</span></div>
+      </div>
+      <div class="s2-shots a" id="s2shots">
+        <div class="s2-shot"><div class="s2-shot-num">1</div><div class="s2-shot-txt">Jalan lancar, mulai mengemudi</div></div>
+        <div class="s2-shot"><div class="s2-shot-num">2</div><div class="s2-shot-txt">Speedometer zona hijau</div></div>
+        <div class="s2-shot"><div class="s2-shot-num">3</div><div class="s2-shot-txt">Akselerasi halus, tidak ngebut</div></div>
+        <div class="s2-shot"><div class="s2-shot-num">4</div><div class="s2-shot-txt">Anak: "Jarumnya hijau terus Yah!"</div></div>
+        <div class="s2-shot"><div class="s2-shot-num">5</div><div class="s2-shot-txt">Ayah: "Nyetir tenang, BBM hemat"</div></div>
+      </div>
+      <div class="s2-closing a" id="s2close">🌿 Berkendara tenang · Perjalanan lebih jauh · BBM lebih irit!</div>
+    </div>
+  </div>
+
+  <!-- SCENE 3: RUTE CERDAS -->
+  <div class="scene col" id="s3" style="padding:0;">
+    <div class="s3-topbar" id="s3top">SCENE 3 · PILIH RUTE CERDAS, HINDARI MACET</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s3-h1 a" id="s3h1">Pilih Rute Cerdas,<br>Hindari Macet, Hemat BBM! 🗺️</div>
+      <div class="s3-main a" id="s3main">
+        <div class="s3-box s3-box-bad">
+          <div class="s3-box-title red">🚨 RUTE MACET</div>
+          <div class="s3-stat"><div class="s3-stat-icon">⏱️</div><div class="s3-stat-txt"><b>45 menit</b> waktu tempuh</div></div>
+          <div class="s3-stat"><div class="s3-stat-icon">📍</div><div class="s3-stat-txt"><b>12,4 km</b> jarak</div></div>
+          <div class="s3-stat"><div class="s3-stat-icon">⛽</div><div class="s3-stat-txt">BOROS BBM!</div></div>
+        </div>
+        <div class="s3-box s3-box-good">
+          <div class="s3-box-title grn">✅ RUTE ALTERNATIF</div>
+          <div class="s3-stat"><div class="s3-stat-icon">⏱️</div><div class="s3-stat-txt"><b>30 menit</b> waktu tempuh</div></div>
+          <div class="s3-stat"><div class="s3-stat-icon">📍</div><div class="s3-stat-txt"><b>9,8 km</b> jarak</div></div>
+          <div class="s3-stat"><div class="s3-stat-icon">⛽</div><div class="s3-stat-txt">HEMAT BBM ✓</div></div>
+        </div>
+      </div>
+      <div class="s3-saving a" id="s3save">
+        <div class="s3-saving-v">Hemat Hingga 20% BBM!</div>
+        <div class="s3-saving-t">dibandingkan rute macet — lebih sedikit waktu di jalan, lebih sedikit BBM terbuang</div>
+      </div>
+      <div class="s3-nudge a" id="s3nudge">
+        <div class="s3-nudge-t">💡 NUDGING MESSAGE</div>
+        <div class="s3-nudge-b">Gunakan rute alternatif atau aplikasi peta untuk menghindari kemacetan. Kadang rute terbaik bukan yang tercepat, tapi yang paling efisien.</div>
+      </div>
+      <div class="s3-steps a" id="s3steps">
+        <div class="s3-step"><div class="s3-step-num">1</div><div class="s3-step-txt">Cek rute via aplikasi</div></div>
+        <div class="s3-step"><div class="s3-step-num">2</div><div class="s3-step-txt">Pilih alternatif terbaik</div></div>
+        <div class="s3-step"><div class="s3-step-num">3</div><div class="s3-step-txt">Hemat waktu & BBM</div></div>
+        <div class="s3-step"><div class="s3-step-num">4</div><div class="s3-step-txt">Baik dompet & lingkungan</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 4: MATIKAN MESIN -->
+  <div class="scene col" id="s4" style="padding:0;">
+    <div class="s4-topbar" id="s4top">SCENE 4 · BERHENTI LEBIH DARI 1 MENIT? MATIKAN MESIN!</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s4-h1 a" id="s4h1">Berhenti <span>&gt;1 Menit?</span><br>Matikan Mesin! 🔑</div>
+      <div class="s4-rule a" id="s4rule">
+        <div class="s4-rule-t">⏱️ Berhenti lebih dari 1 menit? MATIKAN MESIN!</div>
+        <div class="s4-rule-s">Kebiasaan kecil, BBM tidak terbuang percuma.</div>
+      </div>
+      <div class="s4-cards a" id="s4cards">
+        <div class="s4-card"><div class="s4-card-icon">⛽</div><div class="s4-card-t">Hemat BBM</div><div class="s4-card-s">Mesin hidup saat berhenti = BBM terpakai sia-sia</div></div>
+        <div class="s4-card"><div class="s4-card-icon">🌬️</div><div class="s4-card-t">Udara Bersih</div><div class="s4-card-s">Kurangi polusi & emisi gas berbahaya</div></div>
+        <div class="s4-card"><div class="s4-card-icon">🔇</div><div class="s4-card-t">Lingkungan Tenang</div><div class="s4-card-s">Suara mesin mati, sekitar lebih nyaman</div></div>
+      </div>
+      <div class="s4-when a" id="s4when">
+        <div class="s4-when-t">🕐 TERAPKAN SAAT:</div>
+        <div class="s4-when-items">
+          <div class="s4-wi">🏪 Di depan toko</div>
+          <div class="s4-wi">🚉 Jemput seseorang</div>
+          <div class="s4-wi">🚂 Perlintasan kereta</div>
+          <div class="s4-wi">🚦 Lampu merah lama</div>
+          <div class="s4-wi">🚗 Antrean panjang</div>
+        </div>
+      </div>
+      <div class="s4-saving a" id="s4save">Hemat Hingga <span style="color:#22c55e;font-size:30px">10%</span> <span>BBM setiap hari! ⛽</span></div>
+    </div>
+  </div>
+
+  <!-- SCENE 5: SATU PERJALANAN -->
+  <div class="scene col" id="s5" style="padding:0;">
+    <div class="s5-topbar" id="s5top">SCENE 5 · SATU PERJALANAN, BANYAK URUSAN SELESAI!</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s5-h1 a" id="s5h1">Satu Perjalanan,<br>Banyak Urusan <span>Selesai!</span> 🛒</div>
+      <div class="s5-flow a" id="s5flow">
+        <div class="s5-step"><div class="s5-step-num">1</div><div class="s5-step-icon">📝</div><div class="s5-step-txt">Rencanakan kebutuhan</div></div>
+        <div class="s5-arrow">›</div>
+        <div class="s5-step"><div class="s5-step-num">2</div><div class="s5-step-icon">🗺️</div><div class="s5-step-txt">Atur urutan tujuan</div></div>
+        <div class="s5-arrow">›</div>
+        <div class="s5-step"><div class="s5-step-num">3</div><div class="s5-step-icon">🏪</div><div class="s5-step-txt">Selesaikan satu jalan</div></div>
+        <div class="s5-arrow">›</div>
+        <div class="s5-step"><div class="s5-step-num">4</div><div class="s5-step-icon">✅</div><div class="s5-step-txt">Kebutuhan terpenuhi</div></div>
+        <div class="s5-arrow">›</div>
+        <div class="s5-step"><div class="s5-step-num">5</div><div class="s5-step-icon">💰</div><div class="s5-step-txt">BBM hemat, keluarga hemat</div></div>
+      </div>
+      <div class="s5-result a" id="s5res">
+        <div class="s5-res-v">Hemat Hingga 20% BBM!</div>
+        <div class="s5-res-t">dibanding melakukan beberapa perjalanan terpisah</div>
+      </div>
+      <div class="s5-nudge a" id="s5nudge">
+        <div class="s5-nudge-t">💡 NUDGING MESSAGE</div>
+        <div class="s5-nudge-b">Rencanakan belanja dan kebutuhan sekaligus agar lebih efisien. Lebih sedikit perjalanan = lebih hemat BBM.</div>
+      </div>
+      <div class="s5-destinations a" id="s5dest">
+        <div class="s5-dest"><div class="s5-dest-icon">🏪</div><div class="s5-dest-txt">Pasar</div></div>
+        <div class="s5-dest"><div class="s5-dest-icon">💊</div><div class="s5-dest-txt">Apotek</div></div>
+        <div class="s5-dest"><div class="s5-dest-icon">🏬</div><div class="s5-dest-txt">Minimarket</div></div>
+        <div class="s5-dest"><div class="s5-dest-icon">🏦</div><div class="s5-dest-txt">Bank</div></div>
+        <div class="s5-dest"><div class="s5-dest-icon">👨‍👩‍👧</div><div class="s5-dest-txt">Pulang bersama!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 6: BAN TERAWAT -->
+  <div class="scene col" id="s6" style="padding:0;">
+    <div class="s6-topbar" id="s6top">SCENE 6 · BAN TERAWAT, PERJALANAN LEBIH HEMAT!</div>
+    <div class="col" style="padding:0 20px;width:100%;align-items:center">
+      <div class="s6-h1 a" id="s6h1">Ban Terawat,<br>BBM <span>Lebih Hemat!</span> 🚗</div>
+      <div class="s6-compare a" id="s6compare">
+        <div class="s6-cbox s6-bad">
+          <div class="s6-cbox-t red">⚠️ BAN TEKANAN RENDAH</div>
+          <div class="s6-citem"><div class="s6-cbullet">✗</div><div class="s6-ctext">BBM lebih boros</div></div>
+          <div class="s6-citem"><div class="s6-cbullet">✗</div><div class="s6-ctext">Ban cepat aus di samping</div></div>
+          <div class="s6-citem"><div class="s6-cbullet">✗</div><div class="s6-ctext">Handling tidak stabil</div></div>
+          <div class="s6-citem"><div class="s6-cbullet">✗</div><div class="s6-ctext">Risiko pecah ban lebih tinggi</div></div>
+        </div>
+        <div class="s6-cbox s6-good">
+          <div class="s6-cbox-t grn">✅ BAN TEKANAN IDEAL</div>
+          <div class="s6-citem"><div class="s6-cbullet grn">✓</div><div class="s6-ctext">BBM lebih efisien</div></div>
+          <div class="s6-citem"><div class="s6-cbullet grn">✓</div><div class="s6-ctext">Ban lebih awet & merata</div></div>
+          <div class="s6-citem"><div class="s6-cbullet grn">✓</div><div class="s6-ctext">Kendaraan lebih stabil & aman</div></div>
+          <div class="s6-citem"><div class="s6-cbullet grn">✓</div><div class="s6-ctext">Emisi gas berkurang</div></div>
+        </div>
+      </div>
+      <div class="s6-steps a" id="s6steps">
+        <div class="s6-step"><div class="s6-step-num">1.</div><div class="s6-step-txt">Siapkan alat pengukur tekanan ban</div></div>
+        <div class="s6-step"><div class="s6-step-num">2.</div><div class="s6-step-txt">Cek saat ban dalam keadaan dingin</div></div>
+        <div class="s6-step"><div class="s6-step-num">3.</div><div class="s6-step-txt">Sesuaikan tekanan rekomendasi pabrik</div></div>
+        <div class="s6-step"><div class="s6-step-num">4.</div><div class="s6-step-txt">Lakukan cek minimal 2 minggu sekali</div></div>
+      </div>
+      <div class="s6-closing a" id="s6close">🚗 Kendaraan Terawat · Keluarga Selamat<br><span>BBM Hemat!</span></div>
+    </div>
+  </div>
+
+  <!-- SCENE 7: CLOSING -->
+  <div class="scene col" id="s7" style="padding:20px;">
+    <div class="s7-ring" id="r7a"></div>
+    <div class="s7-ring" id="r7b"></div>
+    <div class="s7-confetti" id="cf1" style="left:8%;top:-20px;font-size:14px">🌿</div>
+    <div class="s7-confetti" id="cf2" style="left:28%;top:-20px;font-size:11px">🍃</div>
+    <div class="s7-confetti" id="cf3" style="left:60%;top:-20px;font-size:15px">🌱</div>
+    <div class="s7-confetti" id="cf4" style="left:82%;top:-20px;font-size:12px">✨</div>
+    <div class="s7-confetti" id="cf5" style="left:45%;top:-20px;font-size:13px">💚</div>
+    <div class="s7-icon a" id="s7icon">🌍</div>
+    <div class="s7-h1 a" id="s7h1">Kebiasaan Kecil<br>Jaga Masa Depan <span>Yang Lebih Baik</span></div>
+    <div class="s7-sub a" id="s7sub">Setiap pilihan hemat BBM hari ini memberi arti besar untuk keluarga dan masa depan kita.</div>
+    <div class="s7-recap a" id="s7recap">
+      <div class="s7-chip">🗺️ Rencanakan Rute</div>
+      <div class="s7-chip">⚡ Kecepatan Stabil</div>
+      <div class="s7-chip">🔑 Matikan Mesin</div>
+      <div class="s7-chip">🛒 Sekali Jalan</div>
+      <div class="s7-chip">🚗 Cek Tekanan Ban</div>
+    </div>
+    <div class="s7-cta a" id="s7cta">🌿 HEMAT BBM, KITA BISA!</div>
+    <div class="s7-tags a" id="s7tags">
+      <div class="s7-tag">#HematBBM</div>
+      <div class="s7-tag">#KebiasaanKecil</div>
+      <div class="s7-tag">#DampakBesar</div>
+      <div class="s7-tag">#IndonesiaHijau</div>
+    </div>
+    <div class="s7-footer a" id="s7foot">
+      <div class="s7-ftxt">HEMAT ENERGI BBM · DARI KEBIASAAN KECIL SEHARI-HARI</div>
+      <div class="s7-ftxt" style="margin-top:2px">IPB UNIVERSITY · 2026</div>
+    </div>
+  </div>
+
+</div><!-- /player -->
+
+<!-- CONTROLS -->
+<div id="ctrl-wrap">
+  <div id="prog-outer" onclick="scrubTo(event)"><div id="prog-inner"></div></div>
+  <div id="ctrl-row">
+    <span id="time-txt">0:00 / 1:10</span>
+    <div id="scene-dots">
+      <div class="dot active" onclick="jumpTo(0)" title="Cover"></div>
+      <div class="dot" onclick="jumpTo(1)" title="Persiapan"></div>
+      <div class="dot" onclick="jumpTo(2)" title="Kecepatan"></div>
+      <div class="dot" onclick="jumpTo(3)" title="Rute Cerdas"></div>
+      <div class="dot" onclick="jumpTo(4)" title="Matikan Mesin"></div>
+      <div class="dot" onclick="jumpTo(5)" title="Satu Perjalanan"></div>
+      <div class="dot" onclick="jumpTo(6)" title="Ban Terawat"></div>
+      <div class="dot" onclick="jumpTo(7)" title="Penutup"></div>
+    </div>
+    <span id="scene-txt">COVER</span>
+  </div>
+</div>
+
+<script>
+const SCENE_DUR = 10000;
+const TOTAL = 80000; // 8 scenes × 10s
+const scenes = document.querySelectorAll('.scene');
+const dots = document.querySelectorAll('.dot');
+const sceneNames = ['COVER','SCENE 1','SCENE 2','SCENE 3','SCENE 4','SCENE 5','SCENE 6','SCENE 7'];
+
+let cur = 0, startTime = null, raf = null, playing = false;
+let timers = [];
+
+function tm(fn, d){ timers.push(setTimeout(fn, d)); }
+function clearTm(){ timers.forEach(clearTimeout); timers=[]; }
+
+function a(id, anim, delay=0, dur=700){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.style.animation = `${anim} ${dur}ms ${delay}ms ease-out both`;
+}
+
+function resetEl(ids){
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if(el){ el.style.animation='none'; el.style.opacity='0'; }
+  });
+}
+
+// --- Scene animations ---
+const playFns = [
+  // 0: Cover
+  function(){
+    // rings
+    ['r0a','r0b'].forEach((id,i)=>{ tm(()=>{ const el=document.getElementById(id); el.style.animation=`ringX 5s ${i*1.5}s ease-out infinite`; },200); });
+    a('s0logo','scl',300,700);
+    a('s0h1','fU',1000,700);
+    a('s0tag','fU',1600,600);
+    a('s0tag2','fU',2100,700);
+    a('s0chips','fU',2700,600);
+    a('s0scenes','fU',3300,600);
+  },
+  // 1: Persiapan
+  function(){
+    a('s1top','fD',100,600);
+    a('s1badge','fU',600,600);
+    a('s1h1','fU',1000,700);
+    a('s1sub','fU',1400,600);
+    a('s1nudge','fU',2000,700);
+    a('s1shots','fU',2700,700);
+    a('s1goal','fU',3400,600);
+  },
+  // 2: Kecepatan
+  function(){
+    a('s2top','fD',100,600);
+    a('s2h1','fU',700,700);
+    a('s2sub','fU',1100,600);
+    a('s2spd','fU',1600,700);
+    a('s2nudge','fU',2300,700);
+    a('s2shots','fU',3000,700);
+    a('s2close','fU',3700,600);
+  },
+  // 3: Rute
+  function(){
+    a('s3top','fD',100,600);
+    a('s3h1','fU',700,700);
+    a('s3main','fU',1300,700);
+    a('s3save','scl',2100,600);
+    a('s3nudge','fU',2800,700);
+    a('s3steps','fU',3500,600);
+  },
+  // 4: Matikan mesin
+  function(){
+    a('s4top','fD',100,600);
+    a('s4h1','fU',700,700);
+    a('s4rule','fU',1200,700);
+    a('s4cards','fU',1900,700);
+    a('s4when','fU',2600,700);
+    a('s4save','scl',3400,600);
+  },
+  // 5: Satu perjalanan
+  function(){
+    a('s5top','fD',100,600);
+    a('s5h1','fU',700,700);
+    a('s5flow','fU',1200,700);
+    a('s5res','scl',2000,600);
+    a('s5nudge','fU',2700,700);
+    a('s5dest','fU',3400,600);
+  },
+  // 6: Ban
+  function(){
+    a('s6top','fD',100,600);
+    a('s6h1','fU',700,700);
+    a('s6compare','fU',1200,700);
+    a('s6steps','fU',2000,700);
+    a('s6close','fU',2800,600);
+  },
+  // 7: Closing
+  function(){
+    ['r7a','r7b'].forEach((id,i)=>{ tm(()=>{ const el=document.getElementById(id); el.style.animation=`ringX 5s ${i*1.7}s ease-out infinite`; },200); });
+    ['cf1','cf2','cf3','cf4','cf5'].forEach((id,i)=>{ tm(()=>{ const el=document.getElementById(id); el.style.animation=`fall ${3+i*0.4}s ${0.8+i*0.3}s linear infinite`; },300); });
+    a('s7icon','scl',500,800);
+    a('s7h1','fU',1200,700);
+    a('s7sub','fU',1800,700);
+    a('s7recap','fU',2400,700);
+    a('s7cta','scl',3100,600);
+    a('s7tags','fU',3700,600);
+    a('s7foot','fU',4200,500);
+  }
+];
+
+const resetIds = [
+  ['s0logo','s0h1','s0tag','s0tag2','s0chips','s0scenes'],
+  ['s1top','s1badge','s1h1','s1sub','s1nudge','s1shots','s1goal'],
+  ['s2top','s2h1','s2sub','s2spd','s2nudge','s2shots','s2close'],
+  ['s3top','s3h1','s3main','s3save','s3nudge','s3steps'],
+  ['s4top','s4h1','s4rule','s4cards','s4when','s4save'],
+  ['s5top','s5h1','s5flow','s5res','s5nudge','s5dest'],
+  ['s6top','s6h1','s6compare','s6steps','s6close'],
+  ['s7icon','s7h1','s7sub','s7recap','s7cta','s7tags','s7foot']
+];
+
+function showScene(idx){
+  scenes.forEach((s,i) => { s.classList.toggle('active', i===idx); });
+  dots.forEach((d,i) => d.classList.toggle('active', i===idx));
+  document.getElementById('scene-txt').textContent = sceneNames[idx];
+  clearTm();
+  resetEl(resetIds[idx]);
+  // reset rings/confetti for scene 0 & 7
+  if(idx===0){ ['r0a','r0b'].forEach(id=>{ const el=document.getElementById(id); if(el){el.style.animation='none';el.style.width='0';el.style.height='0';} }); }
+  if(idx===7){ ['r7a','r7b','cf1','cf2','cf3','cf4','cf5'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.animation='none'; }); }
+  void document.getElementById('s'+idx).offsetWidth;
+  tm(()=>playFns[idx](), 50);
+}
+
+function update(){
+  if(!playing) return;
+  const elapsed = Date.now() - startTime;
+  const pct = Math.min((elapsed/TOTAL)*100, 100);
+  document.getElementById('prog-inner').style.width = pct+'%';
+  const secs = Math.min(Math.floor(elapsed/1000), 80);
+  const m = Math.floor(secs/60), s = secs%60;
+  document.getElementById('time-txt').textContent = `${m}:${String(s).padStart(2,'0')} / 1:20`;
+  const newS = Math.min(Math.floor(elapsed/SCENE_DUR), 7);
+  if(newS !== cur){ cur=newS; showScene(cur); }
+  if(elapsed < TOTAL){ raf=requestAnimationFrame(update); }
+  else { playing=false; document.getElementById('prog-inner').style.width='100%'; document.getElementById('time-txt').textContent='1:20 / 1:20'; }
+}
+
+function startVideo(){
+  document.getElementById('intro').style.opacity='0';
+  setTimeout(()=>document.getElementById('intro').style.display='none', 800);
+  playing=true; cur=0; startTime=Date.now();
+  showScene(0);
+  raf=requestAnimationFrame(update);
+}
+
+function jumpTo(idx){
+  clearTm(); if(raf) cancelAnimationFrame(raf);
+  cur=idx; startTime=Date.now()-(idx*SCENE_DUR);
+  playing=true; showScene(idx);
+  raf=requestAnimationFrame(update);
+}
+
+function scrubTo(e){
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX-rect.left)/rect.width;
+  const target = Math.floor(pct*8);
+  jumpTo(Math.min(Math.max(target,0),7));
+}
+
+// init
+showScene(0);
+</script>
+</body>
+</html>
